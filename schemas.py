@@ -104,20 +104,3 @@ class ReleaseStaleHoldsResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
-
-class TripResponse(BaseModel):
-    id: int
-    origin: str
-    destination: str
-    operator: str
-    departure_at: str
-    bus_type: str
-    fare_inr: int
-    seats_left: int
-
-
-class TripPageResponse(BaseModel):
-    items: list[TripResponse]
-    total: int
-    page: int
-    limit: int
