@@ -199,9 +199,9 @@ Example configuration:
 
 ```dotenv
 DATABASE_URL=sqlite:///./seatdesk.db
-JWT_SECRET=SeatDesk-Development-Only-Secret-Key-2026-Do-Not-Use-In-Production
-JWT_EXPIRE_MINUTES=60
-LLM_MODE=mock
+JWT_SECRET=YOUR-SECRET-KEY-Do-Not-Use-In-Production
+JWT_EXPIRE_MINUTES=00
+LLM_MODE=
 GEMINI_API_KEY=
 ```
 
