@@ -1657,3 +1657,29 @@ The following checkpoints were executed successfully:
 | Unknown route ID `999` | `404 Not Found`, `{"detail": "Route not found"}` |
 
 **Part C1 and C2 implementation and checkpoint verification completed.**
+
+### C3 – AI Trip Search
+
+Implemented `POST /ai/search` to search trips using natural-language queries.
+
+**Implementation:**
+- Added `TripQuery` and `TripSearchRequest` Pydantic schemas.
+- Created `llm_client.py` to process queries using the provided `mock_llm.py`.
+- Extracts origin, destination, maximum fare, and bus type.
+- Filters trips using the extracted values.
+- Returns the parsed query, total matching trips, and up to 5 results.
+- Returns HTTP 502 when the query cannot be understood.
+
+**Testing Results:**
+
+| Test query | Expected result | Status |
+|---|---|---|
+| Pune to Goa under 800 | 2 trips: IDs 42, 43 | Passed |
+| AC Sleeper Mumbai to Goa below 1200 | 0 trips | Passed |
+| Non-AC bus Hyderabad to Pune | 2 trips: IDs 47, 48 | Passed |
+| Anything leaving Chennai | 4 trips: IDs 7–10 | Passed |
+| Cheap bus to Bengaluru within 600 | 3 trips: IDs 8–10 | Passed |
+| hello there | HTTP 502 | Passed |
+| Delhi to Jaipur under 500 | HTTP 502 | Passed |
+
+**Result:** All 7 C3 test cases passed.

@@ -7,6 +7,7 @@ from sqlalchemy import func,case
 from models import User, Trip, Route, Booking, Ledger
 from seed_data import DESK_NOW
 from algo import merge_sorted
+from llm_client import extract_trip_query
 
 from db import get_db
 from schemas import (
@@ -23,7 +24,9 @@ from schemas import (
     BookingStatusRequest,
     CancellationResponse,
     OperatorSummaryResponse,
-    ReleaseStaleHoldsResponse
+    ReleaseStaleHoldsResponse,
+    TripQuery,
+    TripSearchRequest
 )
 from security import (
     hash_password,
@@ -298,6 +301,72 @@ def get_trip_by_id(
         )
 
     return get_trip_details(trip, db)
+
+# --------------------------------------------------
+# AI TRIP SEARCH
+# --------------------------------------------------
+
+@app.post("/ai/search")
+def ai_trip_search(
+    request: TripSearchRequest,
+    db: Session = Depends(get_db)
+):
+    # Step 1: Extract structured filters from natural language
+    try:
+        parsed = extract_trip_query(request.query)
+    except ValueError:
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to understand the trip request"
+        )
+
+    # Step 2: Start with future trips
+    query = db.query(Trip).join(Route).filter(
+        Trip.departure_at >= DESK_NOW
+    )
+
+    # Step 3: Apply origin filter
+    if parsed.origin:
+        query = query.filter(
+            func.lower(Route.origin) == parsed.origin.lower()
+        )
+
+    # Step 4: Apply destination filter
+    if parsed.destination:
+        query = query.filter(
+            func.lower(Route.destination) == parsed.destination.lower()
+        )
+
+    # Step 5: Apply maximum fare filter
+    if parsed.max_fare_inr is not None:
+        query = query.filter(
+            Trip.fare_inr <= parsed.max_fare_inr
+        )
+
+    # Step 6: Apply bus type filter
+    if parsed.bus_type:
+        query = query.filter(
+            func.lower(Trip.bus_type) == parsed.bus_type.lower()
+        )
+
+    # Step 7: Get total matching trips
+    total = query.count()
+
+    # Step 8: Return first five trips sorted by ID
+    trips = query.order_by(
+        Trip.id.asc()
+    ).limit(5).all()
+
+    results = [
+        get_trip_details(trip, db)
+        for trip in trips
+    ]
+
+    return {
+        "parsed": parsed.model_dump(),
+        "total": total,
+        "trips": results
+    }
 
 # --------------------------------------------------
 # PART C2 - COMBINED OPERATOR TIMETABLE

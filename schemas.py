@@ -104,3 +104,15 @@ class ReleaseStaleHoldsResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
+
+
+# AI Trip Search schema
+
+class TripQuery(BaseModel):
+    origin: str | None = None
+    destination: str | None = None
+    max_fare_inr: int | None = None
+    bus_type: str | None = None
+
+class TripSearchRequest(BaseModel):
+    query: str
