@@ -8,6 +8,9 @@ from models import User, Trip, Route, Booking, Ledger
 from seed_data import DESK_NOW
 from algo import merge_sorted
 from llm_client import extract_trip_query
+from advisories import ADVISORIES
+from mock_llm import mock_embed
+from algo import cosine_similarity
 
 from db import get_db
 from schemas import (
@@ -367,6 +370,37 @@ def ai_trip_search(
         "total": total,
         "trips": results
     }
+
+
+# POLICY SEARCH
+@app.get("/advisories/search")
+def search_advisories(
+    q: str = Query(..., min_length=3),
+    top_k: int = Query(default=3, ge=1, le=8)
+):
+    query_embedding = mock_embed(q)
+
+    results = []
+
+    for advisory in ADVISORIES:
+        document_text = advisory["title"] + " " + advisory["text"]
+        document_embedding = mock_embed(document_text)
+
+        score = cosine_similarity(
+            query_embedding,
+            document_embedding
+        )
+
+        results.append({
+            "id": advisory["id"],
+            "title": advisory["title"],
+            "score": round(score, 4)
+        })
+
+    results.sort(key=lambda item: (-item["score"], item["id"]))
+
+    return results[:top_k]
+
 
 # --------------------------------------------------
 # PART C2 - COMBINED OPERATOR TIMETABLE

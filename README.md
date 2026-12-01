@@ -1683,3 +1683,27 @@ Implemented `POST /ai/search` to search trips using natural-language queries.
 | Delhi to Jaipur under 500 | HTTP 502 | Passed |
 
 **Result:** All 7 C3 test cases passed.
+
+### C4 – Policy Search
+
+Implemented `GET /advisories/search` using cosine similarity and mock embeddings.
+
+**Implementation:**
+- Added `cosine_similarity()` to `algo.py`.
+- Uses `mock_embed()` from the provided `mock_llm.py`.
+- Searches advisory documents using their title and text.
+- Sorts results by similarity score (descending), with advisory ID as the tie-breaker.
+- Supports `q` (minimum 3 characters) and `top_k` (1–8, default 3).
+- Returns advisory ID, title, and similarity score rounded to 4 decimal places.
+
+**Testing Results:**
+
+| Test query | Expected top result | Status |
+|---|---|---|
+| refund for cancelling a ticket | Cancellation and refund policy (0.4042) | Passed |
+| luggage kg allowance | Luggage allowance (0.6236) | Passed |
+| pay seat hold within minutes | Seat hold timer (0.6025) | Passed |
+| child ticket | Child fares (0.4243) | Passed |
+| Query `ab` | HTTP 422 validation error | Passed |
+
+**Result:** All C4 test cases passed.
