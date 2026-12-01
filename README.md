@@ -200,8 +200,8 @@ Example configuration:
 ```dotenv
 DATABASE_URL=sqlite:///./seatdesk.db
 JWT_SECRET=YOUR-SECRET-KEY-Do-Not-Use-In-Production
-JWT_EXPIRE_MINUTES=00
-LLM_MODE=
+JWT_EXPIRE_MINUTES=60
+LLM_MODE=MOCK
 GEMINI_API_KEY=
 ```
 
@@ -1593,3 +1593,67 @@ The following functionality was verified:
 - Background notification logging.
 
 **Part B implementation and walkthrough verification completed.**
+
+
+# Part C – Algorithms Toolkit and Assistant Layer
+
+## C1. Algorithms Toolkit (`algo.py`)
+
+The algorithms are implemented in plain Python using the standard library.
+
+| Function | Description | Time complexity |
+|---|---|---|
+| `merge_sorted(a, b, key=lambda x: x)` | Merges two already-sorted lists using two pointers. Equal keys preserve the element from list `a` first. | O(n + m) |
+| `second_highest_fare(fares)` | Finds the second-highest distinct fare in one pass. Returns `None` if it does not exist. | O(n) |
+| `duplicate_bookings(bookings)` | Counts `(passenger_id, trip_id)` pairs and returns duplicated pairs in sorted order. | O(n + d log d), where `d` is the number of distinct pairs |
+| `pairs_for_budget_nested(fares, budget)` | Finds all index pairs `(i, j)` where `i < j` and the two fares sum to the budget, using nested loops. | O(n²) |
+| `pairs_for_budget_hashed(fares, budget)` | Uses a dictionary of previously seen fares to find complementary values in one pass; sorts the resulting index pairs. | O(n + p log p), where `p` is the number of matching pairs |
+
+### C1 Verification
+
+The implementation was tested against the supplied seed data.
+
+- Second-highest distinct fare: `1500`
+- Duplicate booking pairs: `[(6, 15), (15, 48), (18, 47), (20, 43)]`
+
+For 50 fares, the budget-pair checkpoints produced:
+
+| Budget | Matching index pairs | Nested comparisons | Hashed lookups |
+|---|---|---:|---:|
+| 1000 | `[(0, 25), (2, 24), (23, 42), (27, 42)]` | 1225 | 50 |
+| 1500 | `[(0, 34), (2, 33), (17, 29), (20, 30), (20, 43), (25, 40), (35, 45), (35, 47), (42, 44), (45, 46), (46, 47)]` | 1225 | 50 |
+
+The nested implementation checks every possible pair, so its comparison count is `n(n-1)/2` (1225 for 50 fares). The hashed implementation performs one complementary-fare dictionary lookup per input fare, so the reported lookup count is 50 and does not grow quadratically with the list length.
+
+## C2. Combined Operator Timetable API
+
+### Endpoint
+
+```http
+GET /routes/{route_id}/timetable?operator_a={operator_a}&operator_b={operator_b}
+```
+
+Both `operator_a` and `operator_b` are required query parameters.
+
+The endpoint:
+
+1. Checks that the route exists and returns `404 Not Found` for an unknown route.
+2. Retrieves future trips for each requested operator on that route, using `DESK_NOW` as the cutoff.
+3. Orders each operator's trips by `departure_at`.
+4. Merges the two sorted trip lists using the C1 `merge_sorted()` function.
+5. Returns the combined timetable in departure-time order.
+
+Each response item contains `trip_id`, `operator`, and `departure_at`.
+
+### C2 Verification
+
+The following checkpoints were executed successfully:
+
+| Checkpoint | Result |
+|---|---|
+| Route 1 with Coastline Express and Highway Kings | Trip IDs `[2, 3, 4, 5]`, ordered by departure time |
+| Swap the two operator query parameters | Same ordered trip IDs `[2, 3, 4, 5]` |
+| Highway Kings and an operator with no matching trips | Trip IDs `[2, 4]`; the empty operator contributes no items |
+| Unknown route ID `999` | `404 Not Found`, `{"detail": "Route not found"}` |
+
+**Part C1 and C2 implementation and checkpoint verification completed.**

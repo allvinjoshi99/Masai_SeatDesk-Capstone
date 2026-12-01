@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func,case
 from models import User, Trip, Route, Booking, Ledger
 from seed_data import DESK_NOW
+from algo import merge_sorted
 
 from db import get_db
 from schemas import (
@@ -297,6 +298,63 @@ def get_trip_by_id(
         )
 
     return get_trip_details(trip, db)
+
+# --------------------------------------------------
+# PART C2 - COMBINED OPERATOR TIMETABLE
+# --------------------------------------------------
+
+@app.get("/routes/{route_id}/timetable")
+def get_combined_timetable(
+    route_id: int,
+    operator_a: str = Query(...),
+    operator_b: str = Query(...),
+    db: Session = Depends(get_db)
+):
+    # Check whether route exists
+    route = db.query(Route).filter(
+        Route.id == route_id
+    ).first()
+
+    if route is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Route not found"
+        )
+
+    # Get upcoming trips for operator A
+    trips_a = db.query(Trip).filter(
+        Trip.route_id == route_id,
+        Trip.operator == operator_a,
+        Trip.departure_at >= DESK_NOW
+    ).order_by(
+        Trip.departure_at.asc()
+    ).all()
+
+    # Get upcoming trips for operator B
+    trips_b = db.query(Trip).filter(
+        Trip.route_id == route_id,
+        Trip.operator == operator_b,
+        Trip.departure_at >= DESK_NOW
+    ).order_by(
+        Trip.departure_at.asc()
+    ).all()
+
+    # Merge both sorted lists using C1 algorithm
+    combined = merge_sorted(
+        trips_a,
+        trips_b,
+        key=lambda trip: trip.departure_at
+    )
+
+    # Prepare response
+    return [
+        {
+            "trip_id": trip.id,
+            "operator": trip.operator,
+            "departure_at": trip.departure_at
+        }
+        for trip in combined
+    ]
 
 # --------------------------------------------------
 # 5. CREATE BOOKING
@@ -715,3 +773,4 @@ def release_stale_holds(
         "released": len(released_ids),
         "booking_ids": released_ids
     }
+
