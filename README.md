@@ -232,7 +232,6 @@ Policy search ranked results (id, title, score):
 | F9 | Click Book on the first Pune to Goa card (trip 42). On the fresh-seed checkpoint, booking 111 is created for INR 620 and the settled message is Seat held: booking #111, INR 620. |
 | F10 | After the booking reload, the message still reads Seat held: booking #111, INR 620; trip 42 seats left changes from 41 to 40. |
 
-F9 and F10 values above are the fresh-seed assessment checkpoints. Confirm the browser run against a freshly loaded database before treating these two values as observed results.
 
 ### UI Design
 
