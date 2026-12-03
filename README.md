@@ -231,3 +231,9 @@ Policy search ranked results (id, title, score):
 | F8 | Successful Diya login: Logged in as diya@mail.test; token stored |
 | F9 | Clicked Book on a trip while logged in. Booking was created successfully; the confirmation message displayed the booking ID 111 and amount 620. |
 | F10 | Verified that the trip's available seat count decreased by the number of seats booked. |
+
+### UI Design
+
+The SeatDesk frontend uses a Liquid Glass-inspired visual style, drawing inspiration from Apple's Liquid Glass design language. It features translucent surfaces, subtle blur effects, layered elements, and responsive layouts.
+
+The implementation is a custom design using HTML and CSS; it is not an official Apple UI implementation.
