@@ -116,3 +116,14 @@ class TripQuery(BaseModel):
 
 class TripSearchRequest(BaseModel):
     query: str
+
+class TripSearchResponse(BaseModel):
+    parsed: TripQuery
+    total: int
+    trips: list[TripResponse]
+
+
+class TimetableTripResponse(BaseModel):
+    trip_id: int
+    operator: str
+    departure_at: str

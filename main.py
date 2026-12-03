@@ -29,7 +29,9 @@ from schemas import (
     OperatorSummaryResponse,
     ReleaseStaleHoldsResponse,
     TripQuery,
-    TripSearchRequest
+    TripSearchRequest,
+    TripSearchResponse,
+    TimetableTripResponse
 )
 from security import (
     hash_password,
@@ -309,7 +311,7 @@ def get_trip_by_id(
 # AI TRIP SEARCH
 # --------------------------------------------------
 
-@app.post("/ai/search")
+@app.post("/ai/search", response_model=TripSearchResponse)
 def ai_trip_search(
     request: TripSearchRequest,
     db: Session = Depends(get_db)
@@ -406,7 +408,9 @@ def search_advisories(
 # PART C2 - COMBINED OPERATOR TIMETABLE
 # --------------------------------------------------
 
-@app.get("/routes/{route_id}/timetable")
+@app.get("/routes/{route_id}/timetable",
+    response_model=list[TimetableTripResponse],
+)
 def get_combined_timetable(
     route_id: int,
     operator_a: str = Query(...),

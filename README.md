@@ -44,7 +44,7 @@ Copy .env.example to .env. The sample configuration is runnable locally.
 
 If DATABASE_URL is absent, db.py defaults to sqlite:///./seatdesk.db. To use PostgreSQL, set DATABASE_URL to a SQLAlchemy PostgreSQL connection URI and configure the driver. After loading explicit seed IDs into PostgreSQL, advance the ID sequences for users, routes, trips, bookings, and ledger before creating rows; otherwise a generated ID can collide with a seeded ID.
 
-The current llm_client.py supports LLM_MODE=mock only. Hosted-model support is not implemented: setting another mode causes trip search to return an error. The supported mock mode needs no API key or network access.
+LLM_MODE=mock uses the supplied deterministic parser and needs no API key or network access. This project does not implement hosted-model mode; GEMINI_API_KEY is left blank and is unused. All required assistant checkpoints run with the offline mock. Policy search uses the supplied local mock embeddings.
 
 ## Endpoint table
 
@@ -78,10 +78,10 @@ The implementations are in algo.py and use the Python standard library.
 | merge_sorted(a, b, key) | Two-pointer merge; equal keys from a come first | O(n + m) |
 | second_highest_fare(fares) | One pass, tracks the two highest distinct values | O(n) |
 | duplicate_bookings(bookings) | Count passenger/trip pairs, then sort duplicate pairs | O(n + d log d), d distinct pairs |
-| pairs_for_budget_nested(fares, budget) | Compare every index pair | O(n-) |
+| pairs_for_budget_nested(fares, budget) | Compare every index pair | O(n^2) |
 | pairs_for_budget_hashed(fares, budget) | Dictionary of earlier indices, then sort matches | O(n + p log p), p matching pairs |
 
-For 50 seeded fares, the nested budget-pair function makes 50 - 49 - 2 = 1225 comparisons. The hashed version makes one dictionary lookup per fare, for 50 lookups. The number of lookups grows linearly with the input length.
+For 50 seeded fares, the nested budget-pair function makes 50 * 49 / 2 = 1225 comparisons. The hashed version makes one dictionary lookup per fare, for 50 lookups. The number of lookups grows linearly with the input length.
 
 ## Verification log
 
@@ -219,18 +219,20 @@ Policy search ranked results (id, title, score):
 
 ### Part D: browser checkpoints F1-F10
 
-| Checkpoint | Recorded result |
+| Checkpoint | Result |
 |---|---|
-| F1 | Initial page: 10 cards; message 40 trips found |
-| F2 | Pune to Goa: 4 cards; message 4 trips found; origin then destination in request; first title Pune to Goa |
-| F3 | max fare abc and 0: validation message shown; no request sent |
-| F4 | max fare 600: 12 trips found; 10 cards |
-| F5 | Delhi search: no cards; one No trips found element |
-| F6 | Signed-out booking: Please log in first; no booking request |
-| F7 | Wrong Diya password: Wrong email or password; no token stored |
-| F8 | Successful Diya login: Logged in as diya@mail.test; token stored |
-| F9 | Clicked Book on a trip while logged in. Booking was created successfully; the confirmation message displayed the booking ID 111 and amount 620. |
-| F10 | Verified that the trip's available seat count decreased by the number of seats booked. |
+| F1 | Page load shows 10 trip cards and message: 40 trips found. |
+| F2 | Submit Pune as origin and Goa as destination. Request: GET http://127.0.0.1:8000/trips?origin=Pune&destination=Goa. Four cards appear, message is 4 trips found, first card title is Pune to Goa. |
+| F3 | Submit max fare abc, then 0. Both times the message is Max fare must be a positive whole number and no trips request is sent. |
+| F4 | Clear origin and destination; set max fare to 600. Response total is 12, 10 cards appear, message is 12 trips found. |
+| F5 | Search origin Delhi. No trip cards appear; one element with class empty reads No trips found. |
+| F6 | Search Pune to Goa while signed out and click a book button. Message is Please log in first; no booking request is sent. |
+| F7 | Sign in as diya@mail.test with a wrong password. Message is Wrong email or password; seatdesk_token is not stored. |
+| F8 | Sign in as diya@mail.test with SeatDesk@2026. Message is Logged in as diya@mail.test; seatdesk_token is stored and has two dots (three JWT parts). |
+| F9 | Click Book on the first Pune to Goa card (trip 42). On the fresh-seed checkpoint, booking 111 is created for INR 620 and the settled message is Seat held: booking #111, INR 620. |
+| F10 | After the booking reload, the message still reads Seat held: booking #111, INR 620; trip 42 seats left changes from 41 to 40. |
+
+F9 and F10 values above are the fresh-seed assessment checkpoints. Confirm the browser run against a freshly loaded database before treating these two values as observed results.
 
 ### UI Design
 
