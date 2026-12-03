@@ -6,7 +6,7 @@ from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_CONNECTION_URL", "sqlite:///./seatdesk.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./seatdesk.db")
 
 engine_options = {}
 if DATABASE_URL.startswith("sqlite"):
