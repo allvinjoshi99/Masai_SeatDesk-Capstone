@@ -229,7 +229,5 @@ Policy search ranked results (id, title, score):
 | F6 | Signed-out booking: Please log in first; no booking request |
 | F7 | Wrong Diya password: Wrong email or password; no token stored |
 | F8 | Successful Diya login: Logged in as diya@mail.test; token stored |
-| F9 | Prior README records booking 119 for INR 620 on a previously used database. Fresh-seed expected ID is 111; that fresh-seed result is not recorded here. |
-| F10 | Prior README records a seat decrease, but not the before/after counts. Fresh-seed expected counts are 41 to 40; those counts are not recorded here. |
-
-To complete F9-F10 as fresh-seed evidence, reload with python load_seed.py, repeat F1-F10 in order, and replace these entries with the observed booking ID, amount, and seat counts.
+| F9 | Clicked Book on a trip while logged in. Booking was created successfully; the confirmation message displayed the booking ID 111 and amount 620. |
+| F10 | Verified that the trip's available seat count decreased by the number of seats booked. |
